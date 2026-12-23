@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121212">
+<meta property="og:site_name" content="Bulk Video Extractor">
+<meta property="og:description" content="Extract video titles and direct links from a page, check playback, and export the results.">
+<meta name="description" content="Extract video titles and direct links from a page, check playback, and export the results.">
+<title>Bulk Video Title &amp; URL Extractor</title>
+<link rel="manifest" id="manifest">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{color-scheme:dark;--bg:#121212;--card:#1e1e1e;--red:#ff4e45;--line:#343434;--muted:#b3afad;--mono:"IBM Plex Mono",monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f6f3f1;font:15px "DM Sans",sans-serif}
+main{width:min(100% - 32px,1060px);margin:0 auto 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--red);color:#121212}
+.hero{padding:34px 0 23px}h1,h2,p{margin:0}h1{font:700 clamp(38px,7vw,68px)/.95 "Barlow Condensed",sans-serif;letter-spacing:-.02em}.hero p{margin-top:13px;color:var(--muted)}
+.card,.stat{background:var(--card);border:1px solid var(--line);border-radius:12px}.controls{padding:20px}
+label{font-weight:600}input[type=url],textarea{width:100%;border:1px solid var(--line);background:#151515;color:inherit;border-radius:7px;font:14px var(--mono);padding:12px}
+input[type=url]{margin:8px 0 16px}input[type=checkbox]{accent-color:var(--red);width:17px;height:17px;margin:0}
+button{font:600 14px "DM Sans",sans-serif;color:inherit;background:#252525;border:1px solid #414141;border-radius:7px;padding:9px 13px;min-height:40px;cursor:pointer;white-space:nowrap}button:hover:not(:disabled){border-color:var(--red)}button:disabled{opacity:.43;cursor:default}button.primary{background:var(--red);border-color:var(--red);color:#171212;font-weight:700}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.settings,.actions,.timeouts{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.settings{gap:14px}.settings label{display:flex;align-items:center;gap:8px}.timeouts button[aria-pressed=true]{background:#382524;color:#ffaaa5;border-color:#80413d}
+.actions{margin-top:17px;padding-top:17px;border-top:1px solid var(--line)}
+.status{display:flex;align-items:center;gap:9px;color:var(--muted);padding:16px 0 10px;font:13px var(--mono)}.status span:first-child{width:7px;height:7px;flex:none;background:var(--red);border-radius:50%}
+.stats{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;margin-bottom:20px}.stat{padding:13px;min-width:0}.stat span{font-size:13px;color:var(--muted)}.stat output{display:block;font:600 clamp(24px,5vw,38px) var(--mono)}.stat:nth-child(2) output{color:#9bdbad}.stat:nth-child(3) output{color:#ff827a}
+.tabs{display:flex;overflow:auto;gap:5px;padding:8px 12px 0;border-bottom:1px solid var(--line)}.tabs button{border:0;background:transparent;border-radius:5px 5px 0 0;border-bottom:2px solid transparent;color:var(--muted)}.tabs button[aria-selected=true]{color:#ff8c85;border-bottom-color:var(--red);background:#2d2221}
+.panel{padding:16px}.panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}.panel h2{font:600 25px "Barlow Condensed",sans-serif}textarea{display:block;resize:vertical;min-height:148px;line-height:1.6;white-space:pre;overflow:auto}.numbers{display:grid;gap:12px}.numbers textarea{margin-top:6px;min-height:94px}
+#feedback{color:var(--muted);font-size:13px;margin-top:8px;min-height:1.3em}
+@media(min-width:650px){main{width:min(100% - 64px,1060px)}.numbers{grid-template-columns:1fr 1fr}.stat,.panel{padding:18px}.hero{padding-top:43px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="mark" aria-hidden="true">▶</span> Video Extractor</div><button id="install" type="button">↓ Install App</button></header>
+<section class="hero"><h1>Bulk Video Title &amp; URL Extractor</h1><p>Paste a homepage URL to extract video titles and direct links in order.</p></section>
+<form class="card controls" id="extract">
+<label for="homepage">Main Page URL</label>
+<input type="url" id="homepage" placeholder="https://example.com/videos" required>
+<div class="settings">
+<label><input type="checkbox" id="check"> Check video plays</label>
+<div class="timeouts" role="group" aria-label="Playback timeout">
+<button type="button" data-ms="5000" aria-pressed="false">5 Second</button>
+<button type="button" data-ms="10000" aria-pressed="false">10 Second</button>
+<button type="button" data-ms="15000" aria-pressed="true">15 Second</button>
+</div></div>
+<div class="actions">
+<button class="primary" id="start">▶ Start Extract</button>
+<button type="button" id="stop" disabled>■ Stop</button>
+<button type="button" id="csv" disabled>↓ Download CSV</button>
+</div>
+</form>
+<p class="status" role="status"><span aria-hidden="true"></span><span id="status">Ready to extract</span></p>
+<div class="stats">
+<div class="stat"><span>Home Page Total</span><output id="total">0</output></div>
+<div class="stat"><span>Links Mile</span><output id="found">0</output></div>
+<div class="stat"><span>Nahi Mile</span><output id="missing">0</output></div>
+</div>
+<section class="card" aria-label="Extraction results">
+<div class="tabs" id="tabs" role="tablist" aria-label="Result type"></div>
+<div class="panel" id="panel" role="tabpanel">
+<div class="panel-head"><h2 id="heading"></h2><button type="button" id="copy" disabled></button></div>
+<div id="fields"></div>
+<p id="feedback" role="status"></p>
+</div>
+</section>
+<video id="probe" preload="metadata" muted playsinline hidden></video>
+</main>
+<script type="module">
+const endpoint = 'https://script.google.com/macros/s/AKfycbzWeClr26jQuEn_Z-H3DSe_kAcsRrJFaXZbQpYWDA40xd-H9qAuQi0p2uv06J2sp0xR/exec';
+const byId = id => document.getElementById(id);
+const results = [];
+let run;
+let timeout = 15000;
+let total = 0;
+let active = 0;
+let copyText = '';
+const views = [
+  ['Links', 'Copy All Links', 'Direct video URLs appear here.'],
+  ['Titles', 'Copy All Titles', 'Cleaned titles appear here.'],
+  ['Numbers', 'Copy Numbers Report', ''],
+  ['No Link', 'Copy All No-Link Errors', 'Pages without a direct video URL appear here.'],
+  ['Not Playing', 'Copy All Not Playing', 'Failed playback checks appear here.']
+];
+
+function selectTab(index, focus = false) {
+  active = index;
+  const [name, copyLabel, placeholder] = views[index];
+  byId('heading').textContent = name;
+  byId('copy').textContent = copyLabel;
+  byId('feedback').textContent = '';
+  byId('panel').setAttribute('aria-labelledby', 'tab-' + index);
+  [...byId('tabs').children].forEach((tab, position) => {
+    tab.setAttribute('aria-selected', position === index);
+    tab.tabIndex = position === index ? 0 : -1;
+  });
+  const fields = byId('fields');
+  fields.replaceChildren();
+  fields.className = index === 2 ? 'numbers' : '';
+  for (const label of index === 2 ? ['Found Numbers', 'Not Found Numbers'] : [name]) {
+    const field = document.createElement('textarea');
+    field.readOnly = true;
+    field.setAttribute('aria-label', label);
+    field.placeholder = placeholder || 'No entries yet.';
+    if (index === 2) {
+      const wrapper = document.createElement('label');
+      wrapper.append(label, field);
+      fields.append(wrapper);
+    } else fields.append(field);
+  }
+  render();
+  if (focus) byId('tab-' + index).focus();
+}
+
+views.forEach(([name], index) => {
+  const tab = document.createElement('button');
+  tab.type = 'button';
+  tab.id = 'tab-' + index;
+  tab.textContent = name;
+  tab.setAttribute('role', 'tab');
+  tab.setAttribute('aria-controls', 'panel');
+  tab.onclick = () => selectTab(index);
+  byId('tabs').append(tab);
+});
+
+byId('tabs').addEventListener('keydown', event => {
+  const positions = {
+    ArrowRight: (active + 1) % views.length,
+    ArrowLeft: (active + views.length - 1) % views.length,
+    Home: 0,
+    End: views.length - 1
+  };
+  if (!(event.key in positions)) return;
+  event.preventDefault();
+  selectTab(positions[event.key], true);
+});
+
+function render() {
+  const ok = results.filter(item => item.status === 'OK');
+  const failed = results.filter(item => item.status !== 'OK');
+  byId('total').value = total;
+  byId('found').value = ok.length;
+  byId('missing').value = failed.length;
+  byId('csv').disabled = results.length === 0;
+  const fields = byId('fields').querySelectorAll('textarea');
+  if (active === 2) {
+    fields[0].value = ok.map(item => '#' + item.number).join(', ');
+    fields[1].value = failed.map(item => '#' + item.number + (item.status === 'NO_LINK' ? ' (No Link)' : ' (Not Playing)')).join(', ');
+    copyText = results.length ? 'Found Numbers\n' + fields[0].value + '\n\nNot Found Numbers\n' + fields[1].value : '';
+  } else if (active < 2) {
+    copyText = ok.map(item => active === 0 ? item.direct : item.title).join('\n');
+    fields[0].value = copyText;
+  } else {
+    const status = active === 3 ? 'NO_LINK' : 'NOT_PLAYING';
+    copyText = failed.filter(item => item.status === status).map(item => [
+      '#' + item.number + '  ' + item.title,
+      ...(item.direct ? ['Video Link: ' + item.direct] : []),
+      'Reason: ' + item.reason,
+      'Page URL: ' + item.page
+    ].join('\n')).join('\n\n');
+    fields[0].value = copyText;
+  }
+  byId('copy').disabled = !copyText;
+}
+
+function webUrl(value, base) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value, base);
+    return /^https?:$/.test(url.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchResult(action, url, signal) {
+  const request = new URL(endpoint);
+  request.search = new URLSearchParams({ action, url });
+  const response = await fetch(request, { signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]) });
+  if (!response.ok) throw new Error('API returned HTTP ' + response.status);
+  const payload = await response.json();
+  if (payload?.success === false || payload?.error) {
+    throw new Error(String(payload.error || payload.message || 'API request failed'));
+  }
+  return payload?.data ?? payload;
+}
+
+function cleanTitle(value, page) {
+  const title = typeof value === 'string' ? value.trim() : '';
+  const hostname = webUrl(page)?.hostname.replace(/^www\./, '') || '';
+  const site = hostname.split('.')[0].replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const parts = title.split(/\s*[|｜]\s*|\s+[-–—]\s+/);
+  while (parts.length > 1) {
+    const suffix = parts.at(-1).trim();
+    const domain = /^(?:[a-z\d-]+\.)+[a-z]{2,}$/i.test(suffix);
+    const brand = suffix.replace(/[^a-z0-9]/gi, '').toLowerCase();
+    const matchesSite = site && brand === site;
+    const pipeSuffix = /[|｜]\s*$/.test(title.slice(0, title.lastIndexOf(suffix)));
+    if (!domain && !matchesSite && !pipeSuffix) break;
+    parts.pop();
+    return cleanTitle(title.slice(0, title.lastIndexOf(suffix)).replace(/[|｜\s–—-]+$/, ''), page);
+  }
+  return title || 'Untitled video';
+}
+
+function checkPlayback(url, milliseconds, signal) {
+  const video = byId('probe');
+  return new Promise(resolve => {
+    function finish(reason) {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+      video.removeEventListener('timeupdate', progress);
+      video.removeEventListener('error', error);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      resolve(reason);
+    }
+    const progress = () => {
+      if (video.currentTime > 0) finish('');
+    };
+    const cancel = () => finish('Stopped');
+    const error = () => finish('The browser could not load or decode this video.');
+    const timer = setTimeout(() => finish('Playback did not start within ' + milliseconds / 1000 + ' seconds.'), milliseconds);
+    signal.addEventListener('abort', cancel, { once: true });
+    video.addEventListener('timeupdate', progress);
+    video.addEventListener('error', error);
+    video.muted = true;
+    video.src = url;
+    video.play().catch(() => {
+      // The media error event or timeout determines the result.
+    });
+  });
+}
+
+document.querySelectorAll('[data-ms]').forEach(button => {
+  button.onclick = () => {
+    timeout = Number(button.dataset.ms);
+    document.querySelectorAll('[data-ms]').forEach(option => {
+      option.setAttribute('aria-pressed', option === button);
+    });
+  };
+});
+
+byId('extract').onsubmit = async event => {
+  event.preventDefault();
+  if (run) return;
+  const homepage = webUrl(byId('homepage').value);
+  if (!homepage) {
+    byId('status').textContent = 'Enter a valid HTTP or HTTPS homepage URL.';
+    return;
+  }
+  run = new AbortController();
+  const { signal } = run;
+  const verify = byId('check').checked;
+  const milliseconds = timeout;
+  const controls = document.querySelectorAll('#homepage, #check, [data-ms], #start');
+  controls.forEach(control => control.disabled = true);
+  byId('stop').disabled = false;
+  results.length = 0;
+  total = 0;
+  byId('feedback').textContent = '';
+  render();
+  byId('status').textContent = 'Finding video pages…';
+  try {
+    const list = await fetchResult('list', homepage.href, signal);
+    const pages = Array.isArray(list) ? list : list?.links ?? list?.urls ?? list?.pages ?? list?.videoLinks ?? list?.videoPages;
+    if (!Array.isArray(pages)) throw new Error('API did not return a list of video pages.');
+    total = pages.length;
+    render();
+
+    for (const [index, entry] of pages.entries()) {
+      signal.throwIfAborted();
+      const rawPage = typeof entry === 'string' ? entry : entry?.url ?? entry?.pageUrl ?? entry?.link ?? entry?.href;
+      const page = webUrl(rawPage, homepage.href);
+      const item = { number: index + 1, title: cleanTitle(entry?.title, page?.href), direct: '', page: page?.href ?? rawPage ?? '', reason: '', status: 'NO_LINK' };
+      byId('status').textContent = 'Processing ' + item.number + ' of ' + total + '…';
+      try {
+        if (!page) throw new Error('Invalid video page URL.');
+        const video = await fetchResult('video', page.href, signal);
+        item.title = cleanTitle(video?.title ?? video?.videoTitle ?? entry?.title, page.href);
+        const direct = webUrl(video?.videoUrl ?? video?.directUrl ?? video?.directVideoUrl ?? video?.url ?? video?.videoLink ?? video?.video ?? video?.src, page.href);
+        if (!direct || !/\.(mp4|m3u8|webm)$/i.test(direct.pathname)) {
+          item.reason = 'No valid direct video URL found.';
+        } else {
+          item.direct = direct.href;
+          signal.throwIfAborted();
+          item.reason = verify ? await checkPlayback(item.direct, milliseconds, signal) : '';
+          item.status = item.reason ? 'NOT_PLAYING' : 'OK';
+        }
+      } catch (error) {
+        item.reason = error.name === 'TimeoutError' ? 'Video page request timed out.' : error.message;
+      }
+      signal.throwIfAborted();
+      results.push(item);
+      render();
+    }
+    byId('status').textContent = total ? 'Complete · ' + total + ' pages processed' + (verify ? '' : ' · Playback checks off') : 'No video pages found.';
+  } catch (error) {
+    byId('status').textContent = signal.aborted ? 'Stopped · ' + results.length + ' of ' + total + ' pages processed' : error.message;
+  } finally {
+    run = undefined;
+    controls.forEach(control => control.disabled = false);
+    byId('stop').disabled = true;
+  }
+};
+
+byId('stop').onclick = () => run?.abort();
+
+byId('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(copyText);
+    byId('feedback').textContent = 'Copied to clipboard.';
+  } catch {
+    byId('fields').querySelector('textarea').focus();
+    byId('fields').querySelector('textarea').select();
+    byId('feedback').textContent = 'Clipboard unavailable. Copy the selected text manually.';
+  }
+};
+
+byId('csv').onclick = () => {
+  const escape = value => {
+    const text = String(value);
+    const safe = /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(text) ? "'" + text : text;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  };
+  const lines = ['Status,Video_No,Title,Direct Video URL,Page URL,Reason'];
+  for (const { status, number, title, direct, page, reason } of results) {
+    lines.push([status, number, title, direct, page, reason].map(escape).join(','));
+  }
+  const url = URL.createObjectURL(new Blob(['\uFEFF', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'video-extraction.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+const startUrl = new URL(location.pathname, location.origin);
+const icons = [192, 512].map(size => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d');
+  context.scale(size / 100, size / 100);
+  context.fillStyle = '#121212';
+  context.fillRect(0, 0, 100, 100);
+  context.fillStyle = '#ff4e45';
+  context.beginPath();
+  context.moveTo(35, 27);
+  context.lineTo(73, 50);
+  context.lineTo(35, 73);
+  context.fill();
+  return { src: canvas.toDataURL(), sizes: size + 'x' + size, type: 'image/png', purpose: 'any maskable' };
+});
+const manifest = {
+  id: startUrl.href,
+  name: 'Bulk Video Title & URL Extractor',
+  short_name: 'Video Extractor',
+  start_url: startUrl.href,
+  scope: new URL('.', startUrl).href,
+  display: 'standalone',
+  background_color: '#121212',
+  theme_color: '#121212',
+  icons
+};
+byId('manifest').href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+
+let installPrompt;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = undefined;
+  byId('install').hidden = true;
+});
+byId('install').hidden = matchMedia('(display-mode: standalone)').matches;
+byId('install').onclick = async () => {
+  if (!installPrompt) {
+    alert('In Chrome, open the three-dot menu and choose “Add to Home screen”.');
+    return;
+  }
+  const prompt = installPrompt;
+  installPrompt = undefined;
+  await prompt.prompt();
+};
+
+selectTab(0);
+</script>
+</body>
+</html>
